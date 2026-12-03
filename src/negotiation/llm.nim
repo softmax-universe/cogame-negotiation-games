@@ -106,7 +106,7 @@ proc newLlmClient*(config: GameConfig): LlmClient =
     result.transport = ltSidecar
     result.sidecarEndpoint = sidecarEndpoint.strip(chars = {'/'}, leading = false)
     let envModel = getEnv("COWORLD_LLM_MODEL").strip()
-    result.model = if envModel.len > 0: envModel else: "anthropic/claude-haiku-4.5"
+    result.model = if envModel.len > 0: envModel else: "anthropic/claude-haiku-5.5"
     result.curl = newCurly()
     return
   let bedrockEndpoint = getEnv("AWS_ENDPOINT_URL_BEDROCK_RUNTIME").strip()
@@ -457,10 +457,17 @@ proc parseJsonObject*(text: string): JsonNode =
     raise newException(NegotiationError, "reply must be a JSON object")
   node
 
-proc completeText*(client: LlmClient, system, user: string, slot: int, evidence: var DecisionAttempt): string =
+proc requestFor*(client: LlmClient, system, user: string, slot: int):
+    tuple[url: string, headers: HttpHeaders, body: JsonNode] =
+  ## The hosted sidecar sets `provider.require_parameters`, so a temperature
+  ## the routed model does not accept (Haiku 5.5 accepts none) fails every
+  ## call. It drops a temperature of exactly 1 from Messages requests for
+  ## `anthropic/` models, so hosted requests send 1 (the provider default).
+  ## The key stays present because the decision trajectory records it.
+  let temperature = if client.transport == ltSidecar: 1 else: 0
   var body = %*{
     "max_tokens": client.maxOutputTokens,
-    "temperature": 0,
+    "temperature": temperature,
     "system": system,
     "messages": [{"role": "user", "content": user}]
   }
@@ -487,6 +494,10 @@ proc completeText*(client: LlmClient, system, user: string, slot: int, evidence:
     headers["x-api-key"] = client.apiKey
     headers["anthropic-version"] = AnthropicVersion
     url = AnthropicUrl
+  (url, headers, body)
+
+proc completeText*(client: LlmClient, system, user: string, slot: int, evidence: var DecisionAttempt): string =
+  let (url, headers, body) = client.requestFor(system, user, slot)
   captureInferenceRequest(evidence, body, system, user)
   let response = client.curl.post(url, headers, $body, client.timeoutSeconds)
   captureInferenceResponse(evidence, response.body, response.code,

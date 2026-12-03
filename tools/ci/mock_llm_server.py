@@ -69,7 +69,7 @@ class MockAnthropicHandler(BaseHTTPRequestHandler):
         if self.server.expected_max_tokens is not None and payload.get("max_tokens") != self.server.expected_max_tokens:
             self.send_error(400, "max_tokens differs from the episode configuration")
             return
-        model = payload.get("model") or "anthropic/claude-haiku-4.5"
+        model = payload.get("model") or "anthropic/claude-haiku-5.5"
         messages = payload.get("messages") or []
         user_text = ""
         for msg in messages:
