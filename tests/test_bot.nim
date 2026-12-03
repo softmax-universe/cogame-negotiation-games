@@ -8,6 +8,7 @@ import negotiation/prompts
 ## invalid replies fail explicitly rather than falling back to a baseline.
 
 import std/[json, monotimes, os, times, unittest]
+import curly
 import bitworld/decision_trajectory
 import negotiation/[llm, sim]
 
@@ -325,3 +326,36 @@ suite "19. the certification fixture fits certify's default timeout":
       totalMs, " ms"
     check playMs < 5000
     check totalMs < 50_000
+
+suite "20. hosted request shape":
+  test "sidecar requests carry no sampling knob the routed model can reject":
+    ## The sidecar sets provider.require_parameters. Haiku 5.5 accepts no
+    ## temperature or top_p; the sidecar only drops a Messages temperature
+    ## of exactly 1. No thinking block, so the model does not reason.
+    putEnv("COWORLD_LLM_ENDPOINT", "http://127.0.0.1:9100/")
+    delEnv("COWORLD_LLM_MODEL")
+    delEnv("AWS_ENDPOINT_URL_BEDROCK_RUNTIME")
+    delEnv("AWS_BEARER_TOKEN_BEDROCK")
+    delEnv("ANTHROPIC_API_KEY")
+    delEnv("ANTHROPIC_API_KEY_URI")
+    let client = newLlmClient(fixture(3))
+    check client.model == "anthropic/claude-haiku-5.5"
+    let request = client.requestFor("rules", "private view", 1)
+    check request.url == "http://127.0.0.1:9100/v1/messages"
+    check request.headers["X-Coworld-Player-Slot"] == "1"
+    check request.headers["anthropic-version"] == "2023-06-01"
+    check request.body["model"].getStr() == "anthropic/claude-haiku-5.5"
+    check request.body["temperature"].getInt() == 1
+    check not request.body.hasKey("top_p")
+    check not request.body.hasKey("thinking")
+    check not request.body.hasKey("output_config")
+    delEnv("COWORLD_LLM_ENDPOINT")
+
+  test "local Bedrock requests keep temperature 0":
+    delEnv("COWORLD_LLM_ENDPOINT")
+    putEnv("AWS_ENDPOINT_URL_BEDROCK_RUNTIME", "http://127.0.0.1:9200/")
+    putEnv("AWS_BEARER_TOKEN_BEDROCK", "test-token")
+    let client = newLlmClient(fixture(3))
+    check client.requestFor("rules", "private view", 0).body["temperature"].getInt() == 0
+    delEnv("AWS_ENDPOINT_URL_BEDROCK_RUNTIME")
+    delEnv("AWS_BEARER_TOKEN_BEDROCK")

@@ -98,7 +98,7 @@ README = (
     "sides zero. Six matches per episode, so every pairing plays twice and "
     "every seat opens twice. Field a model policy by reusing "
     "/bin/negotiation-player with --use-llm --llm-model "
-    "anthropic/claude-haiku-4.5 and PLAYER_PROMPT set to your strategy, or "
+    "anthropic/claude-haiku-5.5 and PLAYER_PROMPT set to your strategy, or "
     "field an explicit scripted baseline with "
     "PLAYER_SCRIPTED=haggler|hardliner. The league ranks seats by mean "
     "episode score - the share of the pie they took - descending."
@@ -197,7 +197,7 @@ enabled and your strategy in `PLAYER_PROMPT`:
 
     coworld upload-policy <image> --name my-negotiator \\
       --run /bin/negotiation-player \\
-      --use-llm --llm-model anthropic/claude-haiku-4.5 \\
+      --use-llm --llm-model anthropic/claude-haiku-5.5 \\
       --secret-env PLAYER_PROMPT="<your strategy>"
 
 ## What your prompt sees
@@ -548,7 +548,7 @@ MANIFEST = {
             "fallback or retries if model inference is unavailable or invalid.",
             {
                 "COWORLD_LLM_ENABLED": "true",
-                "COWORLD_LLM_MODEL": "anthropic/claude-haiku-4.5",
+                "COWORLD_LLM_MODEL": "anthropic/claude-haiku-5.5",
             },
         ),
         player(

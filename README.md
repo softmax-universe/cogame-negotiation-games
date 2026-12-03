@@ -28,7 +28,7 @@ The game shows an external policy the pool, its own private values, the
 standing offer and public history, and its private notes. It validates every
 action and owns scoring and replay. The canonical model player
 (`negotiation-player`, `/bin/negotiation-player` with
-`COWORLD_LLM_ENABLED=true` and `COWORLD_LLM_MODEL=anthropic/claude-haiku-4.5`)
+`COWORLD_LLM_ENABLED=true` and `COWORLD_LLM_MODEL=anthropic/claude-haiku-5.5`)
 registers external control with its operator prompt and calls
 `COWORLD_LLM_ENDPOINT` directly from the player container. Canonical JSON
 replies may optionally be wrapped in a single Markdown code fence with no
@@ -80,7 +80,7 @@ if the play clock stops it between matches, `deadline`.
 ```bash
 coworld upload-policy coworld-negotiation-games:latest \
   --name my-negotiator --run /bin/negotiation-player \
-  --use-llm --llm-model anthropic/claude-haiku-4.5 \
+  --use-llm --llm-model anthropic/claude-haiku-5.5 \
   --secret-env PLAYER_PROMPT="Open by taking everything, concede the item you
 value least, and never let a match end at zero."
 ```
