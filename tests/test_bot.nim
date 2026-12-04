@@ -331,7 +331,7 @@ suite "20. hosted request shape":
   test "sidecar requests carry no sampling knob the routed model can reject":
     ## The sidecar sets provider.require_parameters. Haiku 5.5 accepts no
     ## temperature or top_p; the sidecar only drops a Messages temperature
-    ## of exactly 1. No thinking block, so the model does not reason.
+    ## of exactly 1. Disable thinking explicitly so the move fits its token budget.
     putEnv("COWORLD_LLM_ENDPOINT", "http://127.0.0.1:9100/")
     delEnv("COWORLD_LLM_MODEL")
     delEnv("AWS_ENDPOINT_URL_BEDROCK_RUNTIME")
@@ -347,7 +347,7 @@ suite "20. hosted request shape":
     check request.body["model"].getStr() == "anthropic/claude-haiku-5.5"
     check request.body["temperature"].getInt() == 1
     check not request.body.hasKey("top_p")
-    check not request.body.hasKey("thinking")
+    check request.body["thinking"] == %*{"type": "disabled"}
     check not request.body.hasKey("output_config")
     delEnv("COWORLD_LLM_ENDPOINT")
 
